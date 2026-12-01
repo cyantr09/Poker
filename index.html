@@ -4,57 +4,102 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>증강 포커</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap">
 <style>
+  :root{--gold:#f2c75c;--gold2:#b98a2c;--ink:#1b1722;--ivory:#fffaf0;--red:#c9223d;--title:'Black Han Sans',system-ui,sans-serif}
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
-  body{background:#15122b;color:#fff;font-family:system-ui,sans-serif;touch-action:manipulation}
-  button,input{font:inherit;border:0;border-radius:10px;padding:11px}
-  button{background:#ffcf4a;color:#221a00;font-weight:700}
-  button:disabled{opacity:.4}
-  button.sub{background:#3a3466;color:#fff}
+  body{background:#07130f radial-gradient(ellipse at 50% 40%,#1a6b4a 0,#0e3d2c 45%,#07130f 100%) fixed;color:#fff;font-family:system-ui,sans-serif;touch-action:manipulation;min-height:100dvh}
+  button,input{font:inherit;border:0;border-radius:12px;padding:12px}
+  button{background:linear-gradient(#ffe49a,var(--gold) 55%,#d9a63a);color:#2b1d00;font-weight:800;box-shadow:0 3px 0 #7a5614,0 5px 12px #0006}
+  button:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #7a5614}
+  button:disabled{filter:grayscale(.8);opacity:.45}
+  button.sub{background:linear-gradient(#2f4a41,#1d332c);color:#f7e7bd;box-shadow:0 0 0 1px #f2c75c66 inset,0 3px 0 #0a1713}
   .hidden{display:none!important}
+  h1,h2,h3{font-family:var(--title);font-weight:400;letter-spacing:.5px}
   .screen{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center}
   .screen>*{width:100%;max-width:300px}
-  input{text-align:center;text-transform:uppercase;letter-spacing:3px;-webkit-user-select:text;user-select:text}
-  #code{font-size:34px;font-weight:800;letter-spacing:5px;-webkit-user-select:text;user-select:text}
-  #game{max-width:440px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
-  .bar{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13px;font-weight:700}
-  .bar button{padding:4px 10px;font-size:12px}
-  .tags{display:flex;flex-wrap:wrap;gap:4px;min-height:20px}
-  .tag{background:#2c2752;border-radius:20px;padding:2px 8px;font-size:11px}
-  .tag.on{background:#5b46c9}
-  .tag.aug{background:#8a5a00}
-  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
-  .slot{height:clamp(54px,9.5dvh,78px);border:1px dashed #ffffff40;border-radius:9px;display:flex;align-items:center;justify-content:center;color:#ffffff50;font-size:11px;position:relative}
-  .card{background:#fff;color:#17141f;border-radius:8px;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:20px;line-height:1.05;position:relative}
-  .card small{font-size:10px;color:#555;font-weight:700}
-  .card.red{color:#d32f45}
-  .sel{outline:4px solid #ffcf4a}
-  .can{border:2px solid #ffcf4a;color:#ffcf4a}
-  #mid{min-height:54px;background:#0006;border-radius:9px;padding:6px 8px;font-size:12px;line-height:1.45;text-align:center;display:flex;align-items:center;justify-content:center;white-space:pre-line}
-  #offer{display:flex;gap:6px;height:76px}
-  #offer>div{flex:1}
-  #actions{display:flex;gap:6px}
-  #actions button{flex:1;padding:11px 4px;font-size:14px}
-  #discards{font-size:11px;color:#aaa3d6;line-height:1.6}
-  .overlay{position:fixed;inset:0;background:#100d22f2;display:flex;align-items:center;justify-content:center;padding:18px;z-index:5;overflow:auto}
-  .box{width:100%;max-width:360px;display:flex;flex-direction:column;gap:10px;max-height:100%;overflow:auto;text-align:center;line-height:1.5}
-  .box button small{display:block;font-weight:400;margin-top:3px}
-  #helpText{text-align:left;font-size:13px}
-  .hp{position:absolute;left:3px;right:3px;bottom:3px;height:5px;background:#0003;border-radius:3px;overflow:hidden}
-  .hp i{display:block;height:100%;background:#2fae5f}
-  .card:has(.hp){padding-bottom:7px}
-  .dead{opacity:.2}
+  .screen h1{font-size:52px;color:var(--gold);text-shadow:0 3px 0 #6b4a0c,0 8px 20px #000a}
+  .fan{height:118px;position:relative}
+  .fan>div{position:absolute;left:50%;top:8px;width:72px;height:102px;margin-left:-36px;transform-origin:50% 160%;box-shadow:0 8px 18px #0008;border-radius:9px}
+  .fan>div:nth-child(1){transform:rotate(-24deg)}.fan>div:nth-child(2){transform:rotate(-8deg)}
+  .fan>div:nth-child(3){transform:rotate(8deg)}.fan>div:nth-child(4){transform:rotate(24deg)}
+  input{text-align:center;text-transform:uppercase;letter-spacing:4px;background:#0007;color:#fff;box-shadow:0 0 0 1px #f2c75c88 inset;-webkit-user-select:text;user-select:text}
+  #code{font-size:38px;font-weight:900;letter-spacing:6px;color:var(--gold);background:#0006;border-radius:14px;padding:12px;-webkit-user-select:text;user-select:text}
+  #game{max-width:440px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;gap:5px;padding:7px 10px calc(7px + env(safe-area-inset-bottom))}
+  .bar{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;min-height:34px}
+  .bar button{padding:5px 10px;font-size:12px;border-radius:9px}
+  .player{flex:1;display:flex;align-items:center;gap:7px;background:#0007;border-radius:20px;padding:3px 10px 3px 3px;box-shadow:0 0 0 1px #f2c75c44 inset}
+  .player .face{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#2a7fd0;font-size:12px}
+  .player.foe .face{background:#c23b52}
+  .life{flex:1;height:16px;background:#0009;border-radius:9px;overflow:hidden;position:relative}
+  .life i{position:absolute;inset:0 auto 0 0;background:linear-gradient(#5fe08e,#1f9d55);transition:width .5s}
+  .player.foe .life i{background:linear-gradient(#ff7d8f,#c2273f)}
+  .life b{position:relative;display:block;text-align:center;font-size:11px;line-height:16px;text-shadow:0 1px 2px #000}
+  #timer:not(:empty){background:#000a;border-radius:12px;padding:5px 9px;color:var(--gold);font-variant-numeric:tabular-nums}
+  .tags{display:flex;gap:4px;min-height:21px;overflow-x:auto;scrollbar-width:none}
+  .tag{flex:none;background:#0006;border-radius:20px;padding:2px 9px;font-size:11px;color:#b9cfc5;line-height:17px}
+  .tag.on{background:linear-gradient(#ffe49a,#d9a63a);color:#2b1d00;font-weight:800}
+  .tag.aug{background:#4b2a78;color:#fff;box-shadow:0 0 0 1px #b98cff88 inset}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px 8px;padding:0 6px}
+  .slot{height:clamp(58px,10dvh,88px);border:1px dashed #ffffff33;background:#00000026;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#ffffff40;font-size:11px;position:relative}
+  .card{width:100%;height:100%;background:linear-gradient(160deg,#fff,var(--ivory) 60%,#eadfc6);color:var(--ink);border-radius:9px;position:relative;overflow:hidden;box-shadow:0 0 0 1px #8d7a52,0 0 0 3px var(--ivory) inset,0 4px 8px #0007}
+  .card.red{color:var(--red)}
+  .corner{position:absolute;top:4px;left:7px;display:flex;flex-direction:column;align-items:center;font:900 17px/1 Georgia,serif}
+  .corner span+span{font-size:13px}
+  .pip{position:absolute;inset:0 0 14px 12px;display:grid;place-items:center;font-size:clamp(28px,5dvh,42px);line-height:1}
+  .cname{position:absolute;top:3px;left:0;right:0;text-align:center;font:400 12px var(--title);white-space:nowrap}
+  .stats{position:absolute;left:5px;right:5px;bottom:5px;display:flex;justify-content:space-between;font-size:10px;font-weight:900;color:#fff}
+  .stats span{border-radius:8px;padding:1px 5px;background:#1f8a4c;line-height:13px}
+  .stats span:first-child{background:#b5471d}
+  .card.sp{color:#fff;box-shadow:0 0 0 2px var(--gold),0 0 0 4px #0005 inset,0 0 10px #f2c75c66;background:linear-gradient(160deg,#6a3fb5,#25124d)}
+  .card.sp .pip{inset:18px 0 17px;font-size:clamp(22px,3.8dvh,34px)}
+  .card.sp .cname{text-shadow:0 1px 3px #000}
+  .sp-bomb.card{background:linear-gradient(160deg,#8a3a22,#2a0f0a)}
+  .sp-guard.card{background:linear-gradient(160deg,#3a6c9c,#10243d)}
+  .sp-sniper.card{background:linear-gradient(160deg,#3d7a49,#0e2a17)}
+  .sp-angel.card{background:linear-gradient(160deg,#c9a640,#5c4210)}
+  .sp-vamp.card{background:linear-gradient(160deg,#8d1f45,#25040f)}
+  .sp-frost.card{background:linear-gradient(160deg,#2f9fbd,#0b3350)}
+  .sp-mirror.card{background:linear-gradient(135deg,#9aa9b8,#3d4958 50%,#8795a6)}
+  .sel{outline:3px solid #fff;box-shadow:0 0 16px 4px var(--gold);transform:translateY(-3px)}
+  .can{border:2px solid var(--gold);color:var(--gold);background:#f2c75c1f}
+  #mid{min-height:54px;background:linear-gradient(90deg,transparent,#000a 12% 88%,transparent);border-block:1px solid #f2c75c55;padding:5px 8px;font-size:12px;line-height:1.4;text-align:center;display:flex;align-items:center;justify-content:center;white-space:pre-line}
+  #offer{display:flex;gap:8px;height:clamp(82px,13.5dvh,116px);justify-content:center;padding:3px 0 1px}
+  #offer>div{flex:1;max-width:96px}
+  #offer>.slot{height:100%;max-width:none}
+  .deal{animation:deal .35s backwards}
+  @keyframes deal{from{opacity:0;transform:translateY(30px) rotateY(80deg)}}
+  #actions{display:flex;gap:7px}
+  #actions button{flex:1;padding:11px 3px;font-size:14px}
+  #discards{font-size:10px;color:#9fbdb0;line-height:1.5;max-height:30px;overflow:hidden}
+  .overlay{position:fixed;inset:0;background:#04100cee;display:flex;align-items:center;justify-content:center;padding:18px;z-index:5}
+  .box{width:100%;max-width:360px;display:flex;flex-direction:column;gap:11px;max-height:100%;overflow:auto;text-align:center;line-height:1.45;padding:2px 2px 6px}
+  .box>*{flex:none}
+  .box h2{color:var(--gold);font-size:30px}
+  .box .augment{display:flex;gap:12px;align-items:center;text-align:left;color:#fff;background:linear-gradient(135deg,#4b2a78,#1f1240);box-shadow:0 0 0 2px #b98cff inset,0 6px 16px #0008;padding:14px;animation:deal .4s backwards}
+  .augment em{font-style:normal;font-size:34px}
+  .augment span{font:400 18px var(--title);color:#ffe49a}
+  .augment small{display:block;font:400 12px/1.4 system-ui;color:#ece4ff;margin-top:2px}
+  #helpText{text-align:left;font-size:13px;display:flex;flex-direction:column;gap:9px;background:#0007;border-radius:14px;padding:14px}
+  .hp{position:absolute;left:5px;right:5px;bottom:2px;height:3px;background:#0004;border-radius:3px;overflow:hidden}
+  .hp i{display:block;height:100%;background:#35d673;transition:width .2s}
+  .card:has(.hp) .stats{bottom:7px}
+  .dead{opacity:.18;filter:grayscale(1)}
+  .iced{outline:3px solid #7fe3ff;box-shadow:0 0 14px #7fe3ff}
   .hit{animation:hit .25s}
-  .act{animation:act .25s}
-  @keyframes hit{30%{transform:translateX(-5px);background:#ff9a9a}60%{transform:translateX(5px)}}
-  @keyframes act{50%{transform:scale(1.12);box-shadow:0 0 14px #ffcf4a}}
-  .pop{position:absolute;top:2px;right:4px;font-weight:900;font-size:17px;color:#e00030;text-shadow:0 0 3px #fff,0 0 3px #fff;z-index:2}
-  .pop.heal{color:#087a35}
+  @keyframes hit{30%{translate:-5px 0;filter:brightness(1.6) sepia(1) saturate(5) hue-rotate(-40deg)}60%{translate:5px 0}}
+  .pop{position:absolute;top:30%;left:50%;translate:-50% 0;font-weight:900;font-size:19px;color:#ff4d5e;text-shadow:0 0 3px #000,0 0 3px #000,0 2px 3px #000;z-index:4;white-space:nowrap;pointer-events:none;animation:rise .6s forwards}
+  .pop.heal{color:#6dff9c}.pop.fx{color:#ffe49a;font-size:15px}
+  @keyframes rise{to{transform:translateY(-22px);opacity:.2}}
+  .shot{position:fixed;z-index:4;width:12px;height:12px;margin:-6px;border-radius:50%;background:#fff;box-shadow:0 0 10px 5px var(--gold);pointer-events:none}
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
 </style>
 </head>
 <body>
 <section id="menu" class="screen">
-  <h1>♠ 증강 포커 ♥</h1>
+  <div class="fan" id="fan"></div>
+  <h1>증강 포커</h1>
   <p>카드를 뽑아 족보와 능력을 모으는<br>1대1 자동 전투</p>
   <button id="create">방 만들기</button>
   <input id="joinCode" maxlength="6" placeholder="방 코드" autocomplete="off">
@@ -72,13 +117,13 @@
 </section>
 
 <main id="game" class="hidden">
-  <div class="bar"><span id="foeInfo"></span><span><button class="sub helpBtn">?</button> <button class="sub leave">나가기</button></span></div>
+  <div class="bar"><div class="player foe" id="foeInfo"></div><button class="sub helpBtn">?</button><button class="sub leave">나가기</button></div>
   <div class="tags" id="foeTags"></div>
   <div class="grid" id="foeBoard"></div>
   <div id="mid"></div>
   <div class="grid" id="myBoard"></div>
   <div class="tags" id="myTags"></div>
-  <div class="bar"><span id="myInfo"></span><span id="timer"></span></div>
+  <div class="bar"><div class="player" id="myInfo"></div><span id="timer"></span></div>
   <div id="offer"></div>
   <div id="actions"></div>
   <div id="discards"></div>
@@ -95,21 +140,23 @@
     <p><b>무늬 (2장 / 4장)</b><br>♠ 공격력 +2 / +5<br>♥ 아군 전체가 턴마다 2 / 5 회복<br>♦ 전투 후 토큰 +1 / 추가로 선택지 +1<br>♣ 적 공격력 -1 / -3</p>
     <p><b>족보</b><br>페어: 해당 카드 능력치 +40%<br>트리플 이상: 해당 카드가 2번 공격<br>스트레이트(5장): 공격마다 다른 적에게 절반 피해<br>플러시(같은 무늬 5장): 그 무늬 효과가 4장 효과의 2배(♠♥♣), 전체 능력치 +20%</p>
     <p><b>특성</b><br>A: 먼저 행동<br>K: 같은 무늬 아군(자신 포함) 공격력 +2<br>Q: 행동 후 가장 다친 아군 5 회복<br>J: 상대의 A, K, Q 특성 하나를 복사 (A 우선)</p>
-    <p><b>승패:</b> 진 쪽은 3 + (남은 적 카드 × 2)만큼 체력을 잃고 토큰 1개를 받아요. 긴 전투는 6번째 턴부터 모두가 피해를 입어요.<br>2, 5라운드에는 증강을 골라요.</p>
+    <p><b>승패:</b> 진 쪽은 3 + (남은 적 카드 × 2)만큼 체력을 잃고 토큰 1개를 받아요. 긴 전투는 6번째 턴부터 모두가 피해를 입어요.<br>2, 5, 8라운드에는 증강을 골라요. 무승부는 둘 다 피해 3을 받아요.</p>
+    <h3>특수 카드</h3><div id="spList"></div>
+    <h3>증강</h3><div id="augList"></div>
   </div>
   <button id="helpClose">닫기</button>
 </div></div>
 
-<script src="engine.js?v=1"></script>
+<script src="engine.js?v=2"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
-const PREFIX = 'augpoker-';
+const PREFIX = 'augpoker2-'; // 버전이 다른 화면끼리는 접속되지 않게 함
 let peer = null, conn = null, isHost = false;
 let game = null, deadline = 0, timedRound = 0, rematch = [false, false]; // 방장 전용
 let V = null, localDeadline = 0, selOffer = null, selSlot = null, info = '';
-let anim = null, animatedRound = 0, lastRecv = 0;
+let dealt = '', anim = null, animatedRound = 0, lastRecv = 0;
 
 function screen(name) {
   for (const id of ['menu', 'lobby', 'game']) $(id).classList.toggle('hidden', id !== name);
@@ -224,10 +271,12 @@ function apply(v, left, votes) {
   render();
 }
 
-const label = c => Engine.rankName(c.r) + Engine.SUITS[c.s];
+const label = c => c.k ? Engine.SPECIALS[c.k].icon + Engine.SPECIALS[c.k].name : Engine.rankName(c.r) + Engine.SUITS[c.s];
 function cardInfo(c) {
   const traits = {14:'A: 먼저 행동', 13:'K: 같은 무늬 아군 공격력 +2', 12:'Q: 행동 후 아군 회복', 11:'J: 상대의 A·K·Q 특성 복사'};
-  return label(c) + '  기본 체력 ' + (14 + c.r * 2) + ' · 공격 ' + (3 + Math.floor(c.r / 2)) + (traits[c.r] ? '\n' + traits[c.r] : '');
+  const base = Engine.baseStats(c);
+  return label(c) + '  기본 체력 ' + base.hp + ' · 공격 ' + base.atk
+    + (c.k ? '\n' + Engine.SPECIALS[c.k].desc : traits[c.r] ? '\n' + traits[c.r] : '');
 }
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -235,10 +284,30 @@ function el(tag, cls, text) {
   if (text !== undefined) e.textContent = text;
   return e;
 }
-function cardEl(c, sub) {
-  const e = el('div', 'card' + (c.s === 1 || c.s === 2 ? ' red' : ''));
-  e.append(el('span', '', Engine.rankName(c.r)), el('span', '', Engine.SUITS[c.s]), el('small', '', sub || '체' + (14 + c.r * 2) + ' 공' + (3 + Math.floor(c.r / 2))));
+// unit이 있으면 전투 중인 능력치를 표시
+function cardEl(c, unit) {
+  const e = el('div', 'card' + (c.k ? ' sp sp-' + c.k : c.s === 1 || c.s === 2 ? ' red' : ''));
+  if (c.k) e.append(el('div', 'cname', Engine.SPECIALS[c.k].name), el('div', 'pip', Engine.SPECIALS[c.k].icon));
+  else {
+    const corner = el('div', 'corner');
+    corner.append(el('span', '', Engine.rankName(c.r)), el('span', '', Engine.SUITS[c.s]));
+    e.append(corner, el('div', 'pip', Engine.SUITS[c.s] + '\uFE0E'));
+  }
+  const v = unit || Engine.baseStats(c), stats = el('div', 'stats');
+  stats.append(el('span', '', '⚔' + v.atk), el('span', '', '♥\uFE0E' + v.hp));
+  e.append(stats);
   return e;
+}
+function playerBar(node, name, hp, tokens, extra) {
+  if (!node.firstChild) {
+    const life = el('div', 'life'); life.append(el('i'), el('b'));
+    node.append(el('span', 'face'), life, el('span'));
+  }
+  const [face, life, tail] = node.children;
+  face.textContent = name;
+  life.firstChild.style.width = Math.min(100, 100 * hp / Engine.START_HP) + '%';
+  life.lastChild.textContent = '체력 ' + hp;
+  tail.textContent = '🎟️' + tokens + (extra || '');
 }
 function renderTags(node, board, augments) {
   node.textContent = '';
@@ -246,7 +315,7 @@ function renderTags(node, board, augments) {
   a.counts.forEach((n, s) => { if (n) node.append(el('span', 'tag' + (a.tiers[s] ? ' on' : ''), Engine.SUITS[s] + n)); });
   a.names.forEach(n => node.append(el('span', 'tag on', n)));
   augments.forEach(id => {
-    const t = el('span', 'tag aug', Engine.AUGMENTS[id].name);
+    const t = el('span', 'tag aug', Engine.AUGMENTS[id].icon + ' ' + Engine.AUGMENTS[id].name);
     t.onclick = () => { info = Engine.AUGMENTS[id].name + ': ' + Engine.AUGMENTS[id].desc; render(); };
     node.append(t);
   });
@@ -282,8 +351,8 @@ function render() {
   if (!V) return;
   if (V.phase === 'battle') { renderBattle(); return; }
   const me = V.me, foe = V.foe;
-  $('foeInfo').textContent = '상대 ❤️' + foe.hp + ' · 🎟' + foe.tokens + (foe.ready ? ' · 준비됨' : '');
-  $('myInfo').textContent = '나 ❤️' + me.hp + ' · 🎟' + me.tokens + ' · 전장 ' + me.board.filter(Boolean).length + '/' + V.capacity;
+  playerBar($('foeInfo'), '상대', foe.hp, foe.tokens, foe.ready ? ' ✅' : '');
+  playerBar($('myInfo'), '나', me.hp, me.tokens, ' · 배치 ' + me.board.filter(Boolean).length + '/' + V.capacity);
   renderTags($('foeTags'), foe.board, foe.augments);
   renderTags($('myTags'), me.board, me.augments);
   renderBoard($('foeBoard'), foe.board, false);
@@ -292,8 +361,12 @@ function render() {
     (me.ready ? '상대를 기다리는 중...' : me.offer.length ? '아래에서 1장을 고르세요. (위는 지난 전투의 상대 배치)' : '배치를 확인하고 준비하세요.'));
 
   const offer = $('offer'); offer.textContent = '';
+  // 새로 뽑았을 때만 카드 돌리는 연출
+  const key = V.round + JSON.stringify(me.offer), fresh = key !== dealt;
+  dealt = key;
   me.offer.forEach((c, i) => {
-    const wrap = el('div'), k = cardEl(c);
+    const wrap = el('div', fresh ? 'deal' : ''), k = cardEl(c);
+    wrap.style.animationDelay = i * 0.08 + 's';
     if (selOffer === i) k.classList.add('sel');
     k.onclick = () => {
       selOffer = selOffer === i ? null : i; selSlot = null;
@@ -317,9 +390,11 @@ function render() {
   $('overlay').classList.toggle('hidden', !me.augChoices.length);
   if (me.augChoices.length) {
     box.append(el('h2', '', '증강 선택'), el('p', '', V.round + '라운드 · 하나를 고르세요'));
-    me.augChoices.forEach(id => {
-      const b = el('button', '', Engine.AUGMENTS[id].name);
-      b.append(el('small', '', Engine.AUGMENTS[id].desc));
+    me.augChoices.forEach((id, n) => {
+      const a = Engine.AUGMENTS[id], b = el('button', 'augment'), text = el('div');
+      text.append(el('span', '', a.name), el('small', '', a.desc));
+      b.append(el('em', '', a.icon), text);
+      b.style.animationDelay = n * 0.1 + 's';
       b.onclick = () => act({type:'augment', id});
       box.append(b);
     });
@@ -336,7 +411,7 @@ function startAnim() {
   $('overlay').classList.add('hidden');
   buildBattle();
   const n = V.battle.events.length;
-  const delay = Math.max(160, Math.min(500, 16000 / Math.max(1, n)));
+  const delay = Math.max(130, Math.min(520, 19000 / Math.max(1, n)));
   const next = () => {
     if (anim.i >= n) { anim.done = true; render(); return; }
     playEvent(V.battle.events[anim.i++]);
@@ -350,7 +425,7 @@ function buildBattle() {
     for (const slot of side === V.side ? MY_ORDER : FOE_ORDER) {
       const s = el('div', 'slot'), u = anim.units[side * 10 + slot];
       if (u) {
-        const k = cardEl(u, '체' + u.hp + ' 공' + u.atk + (u.hits > 1 ? ' ×2' : ''));
+        const k = cardEl(u, u);
         const bar = el('div', 'hp'); bar.append(el('i')); k.append(bar);
         s.append(k); anim.nodes[u.id] = s;
         updateUnit(u);
@@ -360,33 +435,58 @@ function buildBattle() {
   }
 }
 function updateUnit(u) {
-  const k = anim.nodes[u.id].firstChild;
-  k.querySelector('small').textContent = '체' + u.hp + ' 공' + u.atk + (u.hits > 1 ? ' ×2' : '');
-  k.querySelector('i').style.width = (100 * u.hp / u.max) + '%';
+  const k = anim.nodes[u.id].firstChild, stats = k.querySelector('.stats');
+  stats.firstChild.textContent = '⚔' + u.atk + (u.hits > 1 ? '×2' : '');
+  stats.lastChild.textContent = '♥\uFE0E' + u.hp;
+  k.querySelector('.hp i').style.width = Math.min(100, 100 * u.hp / u.max) + '%';
   k.classList.toggle('dead', u.hp <= 0);
 }
 function flashClass(node, cls) { node.classList.remove(cls); void node.offsetWidth; node.classList.add(cls); }
-function playEvent(e) {
+function lunge(from, to) {
+  const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
+  const dx = b.x - a.x, dy = b.y - a.y;
+  if (!from.animate) return;
+  from.style.zIndex = 3;
+  from.firstChild.animate([{transform:'none'}, {transform:`translate(${dx * 0.22}px,${dy * 0.22}px) scale(1.1)`}, {transform:'none'}], {duration:260})
+    .onfinish = () => from.style.zIndex = '';
+  const shot = el('div', 'shot'); document.body.append(shot);
+  const at = (r) => `translate(${r.x + r.width / 2}px,${r.y + r.height / 2}px)`;
+  shot.style.left = shot.style.top = '0';
+  const fly = shot.animate([{transform:at(a)}, {transform:at(b)}], {duration:180, easing:'ease-in'});
+  fly.onfinish = () => shot.remove();
+}
+function applyEvent(e) {
   const u = anim.units[e.to];
-  u.hp = e.hp; updateUnit(u);
-  if (e.from !== undefined) flashClass(anim.nodes[e.from].firstChild, 'act');
+  u.hp = e.hp;
+  if (e.atk !== undefined) u.atk = e.atk;
+  updateUnit(u);
+  const k = anim.nodes[e.to].firstChild;
+  if (e.type === 'freeze') k.classList.add('iced');
+  if (e.type === 'skip' || e.hp <= 0) k.classList.remove('iced');
+}
+function playEvent(e) {
+  applyEvent(e);
   const s = anim.nodes[e.to];
-  if (e.type !== 'heal') flashClass(s.firstChild, 'hit');
-  const pop = el('span', 'pop' + (e.type === 'heal' ? ' heal' : ''), (e.type === 'heal' ? '+' : '-') + e.amount);
-  s.append(pop); setTimeout(() => pop.remove(), 450);
+  if (e.type === 'atk' && e.from !== undefined && e.from !== null) lunge(anim.nodes[e.from], s);
+  if (['atk', 'boom', 'storm', 'thorn'].includes(e.type)) flashClass(s.firstChild, 'hit');
+  const words = {freeze:'❄️ 빙결', skip:'💤 행동 불가', revive:'🔥 부활', buff:'⚔ +' + e.amount};
+  const icon = {boom:'💥', thorn:'🌵', storm:'⚡'};
+  const pop = el('span', 'pop' + (e.type === 'heal' ? ' heal' : words[e.type] ? ' fx' : ''),
+    words[e.type] || (e.type === 'heal' ? '+' : (icon[e.type] || '') + '-') + e.amount);
+  s.append(pop); setTimeout(() => pop.remove(), 600);
   if (e.type === 'storm') $('mid').textContent = '⚡ 연장전! 모두가 피해를 입어요';
 }
 function skipAnim() {
   clearTimeout(anim.timer);
-  V.battle.events.slice(anim.i).forEach(e => { const u = anim.units[e.to]; u.hp = e.hp; updateUnit(u); });
+  V.battle.events.slice(anim.i).forEach(applyEvent);
   anim.i = V.battle.events.length; anim.done = true; render();
 }
 function renderBattle() {
   const b = V.battle, done = anim && anim.done, won = b.winner === V.side;
   // 결과가 미리 보이지 않도록, 재생이 끝난 뒤 체력을 갱신
   if (done) {
-    $('foeInfo').textContent = '상대 ❤️' + V.foe.hp;
-    $('myInfo').textContent = '나 ❤️' + V.me.hp + ' · 🎟' + V.me.tokens;
+    playerBar($('foeInfo'), '상대', V.foe.hp, V.foe.tokens);
+    playerBar($('myInfo'), '나', V.me.hp, V.me.tokens);
   }
   $('timer').textContent = '';
   renderTags($('foeTags'), V.foe.board, V.foe.augments);
@@ -395,8 +495,8 @@ function renderBattle() {
   const hands = i => b.hands[i].join(', ') || '족보 없음';
   $('mid').textContent = !done
     ? '⚔️ ' + V.round + '라운드 전투\n나: ' + hands(V.side) + ' / 상대: ' + hands(1 - V.side)
-    : V.winner ? (V.winner === 'me' ? '🏆 최종 승리!' : '💀 최종 패배...')
-    : b.winner < 0 ? '무승부! 아무도 피해를 입지 않아요.'
+    : V.winner ? (V.winner === 'me' ? '🏆 최종 승리!' : V.winner === 'draw' ? '🤝 최종 무승부!' : '💀 최종 패배...')
+    : b.winner < 0 ? '무승부! 둘 다 피해 3'
     : won ? '승리! 상대에게 ' + b.damage + ' 피해' : '패배... 피해 ' + b.damage + ' · 보상 토큰 +1';
   const actions = $('actions'); actions.textContent = '';
   const button = (text, disabled, fn) => { const x = el('button', '', text); x.disabled = disabled; x.onclick = fn; actions.append(x); };
@@ -406,6 +506,11 @@ function renderBattle() {
   else button(V.me.ready ? '상대를 기다리는 중...' : V.foe.ready ? '다음 라운드 (상대 준비됨)' : '다음 라운드', V.me.ready, () => act({type:'next'}));
 }
 
+[{r:14, s:0}, {r:13, s:1}, {r:0, s:-1, k:'joker'}, {r:12, s:2}].forEach(c => {
+  const wrap = el('div'); wrap.append(cardEl(c)); $('fan').append(wrap);
+});
+for (const [list, node] of [[Engine.SPECIALS, 'spList'], [Engine.AUGMENTS, 'augList']])
+  for (const item of Object.values(list)) $(node).append(el('p', '', item.icon + ' ' + item.name + ': ' + item.desc));
 $('create').onclick = createRoom;
 $('join').onclick = joinRoom;
 document.querySelectorAll('.leave').forEach(b => b.onclick = () => reset());
