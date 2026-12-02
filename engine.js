@@ -2,8 +2,30 @@
 // 게임 규칙. 방장 기기에서만 실행되며 화면 코드와 분리되어 있습니다.
 const Engine = (() => {
   const SUITS = ['♠', '♥', '♦', '♣'];
-  const START_HP = 40, SLOTS = 6, START_TOKENS = 2, MAX_TOKENS = 5, PREP_SEC = 45;
-  const AUGMENT_ROUNDS = [2, 5, 8];
+  const START_HP = 60, SLOTS = 6, START_TOKENS = 2, MAX_TOKENS = 5, PREP_SEC = 45, EVENT_SEC = 30;
+  const STAGE_TURNS = 5;
+  // 스테이지별 등장 비중 (%): [2~6, 7~10, J~A, 특수]
+  const ODDS = [[75, 20, 4, 1], [40, 42, 12, 6], [15, 40, 33, 12], [7, 23, 52, 18]];
+  const EVENTS = {
+    steal:   {icon:'🥷', name:'스틸', desc:'상대 카드를 훔쳐 내 카드 1장 자리에 넣어요. 상대의 빈자리는 새 카드로 채워져요', need:['mine', 'theirs']},
+    swap:    {icon:'🤝', name:'강제 교환', desc:'내 카드 1장과 상대 카드 1장을 맞바꿔요', need:['mine', 'theirs']},
+    change:  {icon:'🔄', name:'카드 체인지', desc:'내 카드 1장을 버리고 새 카드를 받아요', need:['mine']},
+    sleight: {icon:'🎩', name:'밑장 빼기', desc:'나만 보는 2장 중 1장을 골라 내 카드와 바꿔요', need:['index', 'mine']},
+    burn:    {icon:'🔥', name:'카드 태우기', desc:'딜러 카드 1장을 태우고 그 자리에 새로 깔아요', need:['table']},
+    vault:   {icon:'🔒', name:'금고', desc:'내 카드 1장을 이번 스테이지 동안 스틸과 교환에서 지켜요', need:['mine']},
+    double:  {icon:'✌️', name:'더블 드로우', desc:'이번 턴에는 뽑은 카드 중 2장까지 가져갈 수 있어요', need:[]}
+  };
+  // 아이템 카드: 덱에 섞여 있고, 가져가면 전장이 아니라 소지품(최대 2개)으로 들어가요
+  const ITEMS = {
+    trade:  {icon:'🔁', name:'맞교환', desc:'내 카드 1장과 상대 카드 1장을 바로 맞바꿔요'},
+    curse:  {icon:'📉', name:'하락의 저주', desc:'상대 카드 1장의 숫자를 4 낮춰요 (최소 2)'},
+    polish: {icon:'📈', name:'연마', desc:'내 카드 1장의 숫자를 3 높여요 (최대 A)'},
+    paint:  {icon:'🎨', name:'문양 물감', desc:'카드 1장(내 것이나 상대 것)의 문양을 원하는 문양으로 바꿔요'}
+  };
+  const MAX_ITEMS = 2;
+  const HAND_BONUS = [0, 0.04, 0.08, 0.12, 0.22, 0.26, 0.32, 0.42, 0.6]; // 족보 등급별 팀 전체 능력치 보너스
+  const stageOf = round => Math.floor((round - 1) / STAGE_TURNS) + 1;
+  const turnOf = round => (round - 1) % STAGE_TURNS + 1;
   // 특수 카드: 숫자와 무늬가 없고, 덱에 종류별로 2장씩 들어 있음
   const SPECIALS = {
     joker:  {name:'조커',     icon:'🃏', hp:32, atk:8,  desc:'만능: 가장 많은 무늬와 가장 좋은 숫자 묶음에 합류하고, 스트레이트의 빈칸도 채워요'},
@@ -23,10 +45,10 @@ const Engine = (() => {
     phoenix:   {icon:'🔥', name:'불사조', desc:'전투마다 처음 쓰러진 아군이 체력 40%로 부활해요'},
     underdogs: {icon:'🐜', name:'잡패의 반란', desc:'2~6 카드의 공격력과 체력 +35%'},
     royal:     {icon:'👑', name:'왕실의 권위', desc:'J, Q, K, A 카드의 공격력 +3, 체력 +8'},
-    lovers:    {icon:'💞', name:'짝꿍', desc:'같은 숫자 보너스가 40%에서 75%로 올라요'},
+    lovers:    {icon:'💞', name:'짝꿍', desc:'같은 숫자를 가진 카드의 보너스가 2배가 돼요'},
     pocket:    {icon:'🎟️', name:'두둑한 주머니', desc:'토큰 +2, 라운드가 끝날 때마다 +1'},
     medic:     {icon:'💊', name:'응급 처치', desc:'내 체력을 즉시 12 회복해요'},
-    compress:  {icon:'🗜️', name:'무늬 압축', desc:'무늬 4장 효과가 3장부터 발동해요'},
+    compress:  {icon:'🗜️', name:'무늬 압축', desc:'무늬 효과가 1장 적게(2장·4장부터) 발동해요'},
     revenge:   {icon:'😡', name:'복수심', desc:'아군이 쓰러질 때마다 남은 아군 공격력 +2'},
     thorns:    {icon:'🌵', name:'가시 갑옷', desc:'공격받으면 상대에게 피해 2를 되돌려줘요'},
     stage:     {icon:'🎪', name:'넓은 무대', desc:'전장에 카드를 1장 더 놓아요 (최대 6장)'},
@@ -52,8 +74,9 @@ const Engine = (() => {
   }
 
   /* ---------- 시너지와 족보 ---------- */
-  function analyze(board, augments) {
-    const cards = board.filter(Boolean);
+  function analyze(board, augments, table = []) {
+    const mine = board.filter(Boolean);
+    const cards = mine.concat(table);
     const normal = cards.filter(c => !c.k);
     const jokers = cards.filter(c => c.k === 'joker').length;
     const has = a => augments.includes(a);
@@ -63,42 +86,49 @@ const Engine = (() => {
     if (has('blind')) for (const [a, b] of [[0, 3], [1, 2]]) counts[a] = counts[b] = raw[a] + raw[b];
     const extra = jokers + (has('wild') && cards.length ? 1 : 0);
     if (extra) counts[counts.indexOf(Math.max(...counts))] += extra;
-    const four = has('compress') ? 3 : 4;
-    const tiers = counts.map(n => n >= four ? 2 : n >= 2 ? 1 : 0);
-    const flush = counts.findIndex(n => n >= 5); // -1이면 없음
+    const less = has('compress') ? 1 : 0;
+    const tiers = counts.map(n => n >= 5 - less ? 2 : n >= 3 - less ? 1 : 0);
+    const flush = counts.findIndex(n => n >= 6); // -1이면 없음
 
     const byRank = {};
     normal.forEach(c => byRank[c.r] = (byRank[c.r] || 0) + 1);
     const ranks = Object.keys(byRank).map(Number);
-    // 스트레이트: 일반 카드 숫자가 모두 다르고, 조커를 합쳐 5장 이상
-    let straight = false;
-    const need = 5 - jokers;
-    if (ranks.length === normal.length && normal.length >= need) {
+    // 스트레이트: 서로 다른 숫자 + 조커로 5칸 연속 (조커는 빈칸을 채워요)
+    const runOf = (list, need) => {
+      if (need <= 0) return true;
       const width = has('shortcut') ? 5 : 4;
-      for (const list of [ranks, ranks.map(r => r === 14 ? 1 : r)]) {
-        const sorted = list.slice().sort((a, b) => a - b);
+      for (const arr of [list, list.map(r => r === 14 ? 1 : r)]) {
+        const sorted = [...new Set(arr)].sort((a, b) => a - b);
         for (let i = 0; i + need <= sorted.length; i++)
-          if (need > 0 && sorted[i + need - 1] - sorted[i] <= width) straight = true;
+          if (sorted[i + need - 1] - sorted[i] <= width) return true;
       }
-    }
-    // 조커는 가장 큰 숫자 묶음(같으면 높은 숫자)에 합류
-    let jokerRank = 0;
-    if (jokers && ranks.length) {
-      jokerRank = ranks.sort((a, b) => byRank[b] - byRank[a] || b - a)[0];
-      byRank[jokerRank] += jokers;
-    }
-    const names = [];
-    const groups = Object.values(byRank);
+      return false;
+    };
+    const need = 5 - jokers;
+    const straight = runOf(ranks, need);
+    // 스트레이트 플러시: 같은 무늬만으로 스트레이트 (조커 포함)
+    const sf = [0, 1, 2, 3].some(s => raw[s] + jokers >= 5 && runOf(normal.filter(c => c.s === s).map(c => c.r), need));
+    // 딜러 카드끼리만 맞은 묶음은 내 족보로 치지 않음 (조커는 숫자 묶음에 합류하지 않음)
+    const held = new Set(mine.filter(c => !c.k).map(c => c.r));
+    const groups = Object.keys(byRank).filter(r => held.has(Number(r))).map(r => byRank[r]);
     const pairs = groups.filter(n => n === 2).length, trips = groups.filter(n => n >= 3).length;
-    if (trips) names.push(groups.some(n => n >= 4) ? '포카드' : pairs ? '풀 하우스' : '트리플');
-    else if (pairs) names.push(pairs > 1 ? '투 페어' : '원 페어');
+    const quad = groups.some(n => n >= 4);
+    let rank = 0, names = [];
+    if (quad) { rank = 7; names.push('포카드'); }
+    else if (trips && (pairs || trips > 1)) { rank = 6; names.push('풀 하우스'); }
+    else if (trips) { rank = 3; names.push('트리플'); }
+    else if (pairs > 1) { rank = 2; names.push('투 페어'); }
+    else if (pairs) { rank = 1; names.push('원 페어'); }
+    if (straight && rank < 4) rank = 4;
+    if (flush >= 0 && rank < 5) rank = 5;
     if (straight) names.push('스트레이트');
     if (flush >= 0) names.push('플러시');
-    return {counts, tiers, flush, byRank, jokerRank, straight, names};
+    if (sf) { rank = 8; names.push('스트레이트 플러시'); }
+    return {counts, tiers, flush, byRank, jokerRank:0, straight, names, rank};
   }
 
   const baseStats = c => c.k ? {hp:SPECIALS[c.k].hp, atk:SPECIALS[c.k].atk}
-    : {hp:14 + c.r * 2, atk:3 + Math.floor(c.r / 2)};
+    : {hp:20 + Math.round(c.r * 1.6), atk:4 + Math.floor(c.r / 3)};
 
   /* ---------- 자동 전투 ---------- */
   function makeUnits(board, augments, side, info) {
@@ -107,25 +137,24 @@ const Engine = (() => {
     board.forEach((c, slot) => {
       if (!c) return;
       let {hp, atk} = baseStats(c);
-      const rank = c.k === 'joker' ? info.jokerRank : c.r;
-      const same = rank ? info.byRank[rank] : 0;
-      let boost = 1;
-      if (same >= 2) boost += has('lovers') ? 0.75 : 0.4;
-      if (has('highcard') && !c.k && same === 1 && !info.straight && info.flush < 0) boost += 0.3;
+      const same = c.k ? 0 : info.byRank[c.r];
+      // 같은 숫자끼리의 보너스 + 족보 등급에 따른 팀 전체 보너스
+      let boost = 1 + HAND_BONUS[info.rank];
+      if (same >= 2) boost += (same >= 4 ? 0.6 : same === 3 ? 0.35 : 0.2) * (has('lovers') ? 2 : 1);
+      if (has('highcard') && !c.k && same === 1 && info.rank < 4) boost += 0.3;
       if (has('underdogs') && !c.k && c.r <= 6) boost += 0.35;
-      if (info.flush >= 0) boost += 0.2;
       if (has('royal') && c.r >= 11) { hp += 8; atk += 3; }
       units.push({id:side * 10 + slot, side, slot, r:c.r, s:c.s, k:c.k || null,
         hp:Math.round(hp * boost * (has('ironwall') && slot < 3 ? 1.25 : 1)),
         atk:Math.round(atk * boost * (has('backline') && slot >= 3 ? 1.35 : 1)),
-        hits:same >= 3 ? 2 : 1, splash:info.straight, special:c.r >= 11 ? c.r : 0,
+        hits:same >= 4 ? 2 : 1, splash:info.straight, special:c.r >= 11 ? c.r : 0,
         frozen:false, freezes:c.k === 'frost' ? 2 : 0});
     });
     return units;
   }
 
-  function simulate(players, rng) {
-    const info = players.map(p => analyze(p.board, p.augments));
+  function simulate(players, rng, table = [], stage = 1) {
+    const info = players.map(p => analyze(p.board, p.augments, table));
     const teams = players.map((p, i) => makeUnits(p.board, p.augments, i, info[i]));
     const has = (i, a) => players[i].augments.includes(a);
     // J: 상대에게 있는 A, K, Q 특성 중 하나를 복사
@@ -243,57 +272,160 @@ const Engine = (() => {
     }
     const a = alive(0).length, b = alive(1).length;
     const winner = a && !b ? 0 : b && !a ? 1 : -1;
-    let dmg = winner < 0 ? 0 : 3 + 2 * alive(winner).length;
+    let dmg = winner < 0 ? 0 : 2 + stage + alive(winner).length;
     if (winner >= 0 && has(1 - winner, 'cushion')) dmg = Math.max(1, dmg - 3);
     return {units:start, events, winner, damage:dmg, hands:info.map(x => x.names)};
   }
 
   /* ---------- 게임 진행 ---------- */
-  function draw(g) {
-    if (!g.deck.length) { g.deck = shuffle(g.discard, g.rng); g.discard = []; }
-    return g.deck.pop();
+  // 스테이지 비중에 맞춰 덱에서 한 장
+  function draw(g, noSpecial = false) {
+    if (g.deck.length < 30) { g.deck = shuffle(g.deck.concat(g.discard), g.rng); g.discard = []; }
+    const band = c => c.k || c.item ? 3 : c.r >= 11 ? 2 : c.r >= 7 ? 1 : 0;
+    const odds = ODDS[Math.min(stageOf(Math.max(1, g.round)), ODDS.length) - 1];
+    const pools = [0, 1, 2, 3].map(b => g.deck.filter(c => band(c) === b));
+    const weights = pools.map((pool, b) => pool.length && !(noSpecial && b === 3) ? odds[b] : 0);
+    let roll = g.rng() * weights.reduce((a, b) => a + b, 0), b = 0;
+    while (b < 3 && (roll -= weights[b]) >= 0) b++;
+    while (!weights[b]) b--;
+    const card = pools[b][Math.floor(g.rng() * pools[b].length)];
+    g.deck.splice(g.deck.indexOf(card), 1);
+    return card;
   }
   function discard(g, owner, card) {
     g.discard.push(card);
+    if (owner === null) return;
     g.log.push({owner, r:card.r, s:card.s, k:card.k});
     if (g.log.length > 12) g.log.shift();
   }
   function drawOffer(g, p) {
     let n = 3;
     if (p.augments.includes('vision')) n++;
-    if (analyze(p.board, p.augments).tiers[2] === 2) n++; // ♦ 4장
+    if (analyze(p.board, p.augments, g.table).tiers[2] === 2) n++; // ♦ 2단계
     p.offer = Array.from({length:n}, () => draw(g));
   }
 
   function create(rng = Math.random) {
     const deck = [];
-    for (let s = 0; s < 4; s++) for (let r = 2; r <= 14; r++) deck.push({r, s});
     let n = 0;
-    for (const k of Object.keys(SPECIALS)) for (let copy = 0; copy < 2; copy++) deck.push({r:0, s:-1, k, n:n++});
-    const g = {rng, deck:shuffle(deck, rng), discard:[], log:[], round:0, phase:'prep', battle:null, winner:null};
-    g.players = [0, 1].map(() => {
-      const board = Array(SLOTS).fill(null);
-      board[1] = g.deck.splice(g.deck.map(c => !c.k).lastIndexOf(true), 1)[0]; // 시작은 일반 카드
-      return {hp:START_HP, tokens:START_TOKENS, board, augments:[], offer:[], augChoices:[], ready:false, freeUsed:false, seen:Array(SLOTS).fill(null), seenAugments:[]};
-    });
+    for (let copy = 0; copy < 2; copy++) {
+      for (let s = 0; s < 4; s++) for (let r = 2; r <= 14; r++) deck.push({r, s, n:n++});
+      for (const k of Object.keys(SPECIALS)) deck.push({r:0, s:-1, k, n:n++});
+      for (const item of Object.keys(ITEMS)) deck.push({r:0, s:-1, item, n:n++});
+    }
+    const g = {rng, deck:shuffle(deck, rng), discard:[], log:[], notes:[], table:[], event:null, round:0, phase:'prep', battle:null, winner:null};
+    g.players = [0, 1].map(() => ({hp:START_HP, tokens:START_TOKENS, board:Array(SLOTS).fill(null), augments:[], offer:[], augChoices:[],
+      ready:false, freeUsed:false, picks:1, peek:[], items:[], choice:null, locked:[], seen:Array(SLOTS).fill(null), seenAugments:[]}));
+    // 시작 카드 2장 (일반 카드)
+    for (const p of g.players) for (const slot of [0, 1]) p.board[slot] = draw(g, true);
     nextRound(g);
     return g;
   }
 
   function nextRound(g) {
     g.round++;
-    g.phase = 'prep';
     g.battle = null;
+    g.notes = [];
+    const newStage = turnOf(g.round) === 1;
+    if (newStage) {
+      g.table.forEach(c => discard(g, null, c));
+      g.table = [];
+    }
+    g.table.push(draw(g, true)); // 딜러가 한 장 깔기
+    g.event = g.round === 1 ? null : Object.keys(EVENTS)[Math.floor(g.rng() * Object.keys(EVENTS).length)];
     for (const p of g.players) {
-      p.ready = false; p.freeUsed = false;
-      p.augChoices = AUGMENT_ROUNDS.includes(g.round)
+      p.ready = false; p.freeUsed = false; p.offer = []; p.picks = 1; p.choice = null;
+      if (newStage) p.locked = [];
+      p.augChoices = newStage
         ? shuffle(Object.keys(AUGMENTS).filter(a => !p.augments.includes(a)), g.rng).slice(0, 3) : [];
-      if (!p.augChoices.length) drawOffer(g, p); else p.offer = []; // 증강을 먼저 고른 뒤 뽑기
+      p.peek = g.event === 'sleight' ? [draw(g), draw(g)] : [];
+    }
+    if (g.event) g.phase = 'event'; else startPrep(g);
+  }
+
+  function startPrep(g) {
+    g.phase = 'prep';
+    for (const p of g.players) {
+      p.ready = false;
+      if (!p.augChoices.length) drawOffer(g, p); // 증강이 남았으면 고른 뒤 뽑기
     }
   }
 
+  // 이벤트 선택 확인. 카드는 번호(id)로 기억해서, 그사이 바뀌면 불발 처리
+  function readChoice(g, i, a) {
+    const p = g.players[i], o = g.players[1 - i], choice = {};
+    for (const key of EVENTS[g.event].need) {
+      const v = a[key];
+      if (!Number.isInteger(v) || v < 0) return null;
+      const list = key === 'mine' ? p.board : key === 'theirs' ? o.board : key === 'table' ? g.table : p.peek;
+      if (v >= list.length || !list[v]) return null;
+      if (key === 'theirs' && o.locked.includes(list[v].n)) return null;
+      choice[key] = v;
+      choice[key + 'Id'] = list[v].n;
+    }
+    return choice;
+  }
+
+  const cardName = c => c.k ? SPECIALS[c.k].name : c.item ? ITEMS[c.item].name : rankName(c.r) + SUITS[c.s];
+
+  // 두 사람의 선택을 체력이 낮은 사람부터 처리 (같으면 무작위)
+  function resolveEvent(g) {
+    const [a, b] = g.players.map(p => p.hp);
+    const first = a < b ? 0 : b < a ? 1 : g.rng() < 0.5 ? 0 : 1;
+    const type = g.event;
+    for (const i of [first, 1 - first]) {
+      const p = g.players[i], o = g.players[1 - i], c = p.choice;
+      if (!c || c.pass) { g.notes.push({who:i, text:'이벤트를 넘겼어요'}); continue; }
+      const same = (list, key) => c[key] === undefined || (list[c[key]] && list[c[key]].n === c[key + 'Id']);
+      const blocked = c.theirs !== undefined && o.locked.includes(c.theirsId);
+      // 교환·스틸은 내 금고 카드를 내놓는 것은 허용 (직접 고른 경우)
+      if (blocked || !same(p.board, 'mine') || !same(o.board, 'theirs') || !same(g.table, 'table')) {
+        g.notes.push({who:i, text:EVENTS[type].name + ' 불발! 대상 카드가 바뀌었어요'}); continue;
+      }
+      let text = EVENTS[type].name;
+      if (type === 'steal') {
+        const got = o.board[c.theirs];
+        discard(g, i, p.board[c.mine]);
+        p.board[c.mine] = got;
+        o.board[c.theirs] = draw(g);
+        text += ': ' + cardName(got) + ' 획득';
+      } else if (type === 'swap') {
+        const mine = p.board[c.mine], theirs = o.board[c.theirs];
+        p.board[c.mine] = theirs; o.board[c.theirs] = mine;
+        text += ': ' + cardName(mine) + ' ↔ ' + cardName(theirs);
+      } else if (type === 'change') {
+        const old = p.board[c.mine];
+        p.board[c.mine] = draw(g);
+        discard(g, i, old);
+        text += ': ' + cardName(old) + ' → ' + cardName(p.board[c.mine]);
+      } else if (type === 'sleight') {
+        const got = p.peek.splice(c.index, 1)[0];
+        discard(g, i, p.board[c.mine]);
+        p.board[c.mine] = got;
+        text += ' 사용';
+      } else if (type === 'burn') {
+        const old = g.table[c.table];
+        g.table[c.table] = draw(g, true);
+        discard(g, null, old);
+        text += ': ' + cardName(old) + ' → ' + cardName(g.table[c.table]);
+      } else if (type === 'vault') {
+        p.locked.push(c.mineId);
+        text += ': 카드 1장 보호';
+      } else if (type === 'double') {
+        p.picks = 2;
+        text += ' 사용';
+      }
+      g.notes.push({who:i, text});
+    }
+    for (const p of g.players) {
+      p.peek.forEach(c => discard(g, null, c)); p.peek = []; p.choice = null;
+      p.seen = p.board.map(c => c && {...c}); // 이벤트로 바뀐 카드는 공개
+    }
+    startPrep(g);
+  }
+
   function startBattle(g) {
-    g.battle = simulate(g.players, g.rng);
+    g.battle = simulate(g.players, g.rng, g.table, stageOf(g.round));
     g.phase = 'battle';
     const {winner, damage} = g.battle;
     g.players.forEach(p => { p.seen = p.board.map(c => c && {...c}); p.seenAugments = p.augments.slice(); p.ready = false; });
@@ -310,7 +442,7 @@ const Engine = (() => {
     }
     for (const p of g.players)
       p.tokens = Math.min(MAX_TOKENS, p.tokens
-        + (analyze(p.board, p.augments).tiers[2] ? 1 : 0) // ♦ 시너지
+        + (analyze(p.board, p.augments, g.table).tiers[2] ? 1 : 0) // ♦ 시너지
         + (p.augments.includes('pocket') ? 1 : 0));
   }
 
@@ -326,21 +458,60 @@ const Engine = (() => {
       return true;
     }
     if (p.ready) return false;
+    if (g.phase === 'event' && a.type !== 'augment') {
+      if (a.type !== 'event' || p.augChoices.length) return false;
+      const choice = a.pass ? {pass:true} : readChoice(g, i, a);
+      if (!choice) return false;
+      p.choice = choice; p.ready = true;
+      if (g.players.every(q => q.ready)) resolveEvent(g);
+      return true;
+    }
     if (a.type === 'augment') {
       if (!p.augChoices.includes(a.id)) return false;
       p.augments.push(a.id); p.augChoices = [];
       if (a.id === 'medic') p.hp += 12;
       if (a.id === 'pocket') p.tokens = Math.min(MAX_TOKENS, p.tokens + 2);
-      drawOffer(g, p);
+      if (g.phase === 'prep') drawOffer(g, p);
     } else if (a.type === 'take') {
       const card = Number.isInteger(a.index) ? p.offer[a.index] : null;
-      if (!card || !slotOk(a.slot)) return false;
-      const old = p.board[a.slot];
-      if (!old && boardCount(p) >= capacity(g.round, p.augments)) return false;
-      p.board[a.slot] = card;
-      if (old) discard(g, i, old);
-      p.offer.forEach((c, k) => { if (k !== a.index) discard(g, i, c); });
-      p.offer = [];
+      if (!card) return false;
+      if (card.item) {
+        if (p.items.length >= MAX_ITEMS) return false;
+        p.items.push(card);
+      } else {
+        if (!slotOk(a.slot)) return false;
+        const old = p.board[a.slot];
+        if (!old && boardCount(p) >= capacity(g.round, p.augments)) return false;
+        p.board[a.slot] = card;
+        if (old) discard(g, i, old);
+      }
+      p.offer.splice(a.index, 1);
+      if (--p.picks <= 0) { p.offer.forEach(c => discard(g, i, c)); p.offer = []; }
+    } else if (a.type === 'item') {
+      const item = Number.isInteger(a.index) ? p.items[a.index] : null;
+      if (!item) return false;
+      const o = g.players[1 - i], kind = item.item;
+      const free = (owner, slot) => Number.isInteger(slot) && slot >= 0 && slot < SLOTS && owner.board[slot]
+        && (owner === p || !owner.locked.includes(owner.board[slot].n)); // 금고 카드는 상대가 건드릴 수 없음
+      const plain = (owner, slot) => free(owner, slot) && !owner.board[slot].k; // 숫자·문양이 있는 일반 카드
+      const set = (owner, slot, change) => { owner.board[slot] = {...owner.board[slot], ...change}; };
+      if (kind === 'trade') {
+        if (!free(p, a.mine) || !free(o, a.theirs)) return false;
+        [p.board[a.mine], o.board[a.theirs]] = [o.board[a.theirs], p.board[a.mine]];
+      } else if (kind === 'curse') {
+        if (!plain(o, a.theirs)) return false;
+        set(o, a.theirs, {r:Math.max(2, o.board[a.theirs].r - 4)});
+      } else if (kind === 'polish') {
+        if (!plain(p, a.mine)) return false;
+        set(p, a.mine, {r:Math.min(14, p.board[a.mine].r + 3)});
+      } else if (kind === 'paint') {
+        const mineTarget = a.mine !== undefined, owner = mineTarget ? p : o, slot = mineTarget ? a.mine : a.theirs;
+        if ((mineTarget && a.theirs !== undefined) || !plain(owner, slot) || ![0, 1, 2, 3].includes(a.suit)) return false;
+        set(owner, slot, {s:a.suit});
+      } else return false;
+      p.items.splice(a.index, 1);
+      discard(g, null, item);
+      g.notes.push({who:i, text:ITEMS[kind].icon + ' ' + ITEMS[kind].name + ' 사용'});
     } else if (a.type === 'skip') {
       if (!p.offer.length) return false;
       p.offer.forEach(c => discard(g, i, c)); p.offer = [];
@@ -361,18 +532,21 @@ const Engine = (() => {
     return true;
   }
 
-  // 시간 초과: 남은 선택을 자동으로 처리
+  // 시간 초과: 남은 선택을 자동으로 처리 (현재 단계만)
   function timeout(g) {
-    if (g.phase !== 'prep') return;
-    const round = g.round;
+    if (g.phase === 'battle') return;
+    const round = g.round, phase = g.phase;
     g.players.forEach((p, i) => {
-      if (g.phase !== 'prep' || p.ready) return;
+      if (g.phase !== phase) return;
       if (p.augChoices.length) act(g, i, {round, type:'augment', id:p.augChoices[0]});
-      if (p.offer.length) {
+      if (p.ready) return;
+      if (phase === 'event') { act(g, i, {round, type:'event', pass:true}); return; }
+      while (p.offer.length) {
         const empty = [1, 0, 2, 4, 3, 5].find(s => !p.board[s]);
-        const best = p.offer.reduce((b, c, k) => (c.r || 10.5) > (p.offer[b].r || 10.5) ? k : b, 0);
-        if (boardCount(p) < capacity(round, p.augments)) act(g, i, {round, type:'take', index:best, slot:empty});
-        else act(g, i, {round, type:'skip'});
+        const ok = p.offer.map((c, k) => k).filter(k => p.offer[k].item ? p.items.length < MAX_ITEMS : boardCount(p) < capacity(round, p.augments));
+        if (!ok.length) { act(g, i, {round, type:'skip'}); break; }
+        const best = ok.reduce((b, k) => (p.offer[k].r || 10.5) > (p.offer[b].r || 10.5) ? k : b, ok[0]);
+        act(g, i, {round, type:'take', index:best, slot:empty});
       }
       act(g, i, {round, type:'ready'});
     });
@@ -383,16 +557,17 @@ const Engine = (() => {
     const p = g.players[i], o = g.players[1 - i];
     const b = g.battle;
     return {
-      round:g.round, phase:g.phase, capacity:capacity(g.round, p.augments), deck:g.deck.length,
+      round:g.round, stage:stageOf(g.round), turn:turnOf(g.round), table:g.table, event:g.event,
+      notes:g.notes.map(n => ({mine:n.who === i, text:n.text})), phase:g.phase, capacity:capacity(g.round, p.augments), deck:g.deck.length,
       winner:g.winner === null ? null : g.winner < 0 ? 'draw' : g.winner === i ? 'me' : 'foe',
       me:{hp:p.hp, tokens:p.tokens, board:p.board, augments:p.augments, offer:p.offer, augChoices:p.augChoices, ready:p.ready,
-          free:p.augments.includes('bottom') && !p.freeUsed},
-      foe:{hp:o.hp, tokens:o.tokens, board:o.seen, augments:o.seenAugments, ready:o.ready},
+          free:p.augments.includes('bottom') && !p.freeUsed, picks:p.picks, peek:p.peek, locked:p.locked, items:p.items},
+      foe:{locked:o.locked, itemCount:o.items.length, hp:o.hp, tokens:o.tokens, board:o.seen, augments:o.seenAugments, ready:o.ready},
       discards:g.log.map(d => ({mine:d.owner === i, r:d.r, s:d.s, k:d.k})),
       side:i, battle:b
     };
   }
 
-  return {SUITS, AUGMENTS, SPECIALS, baseStats, START_HP, PREP_SEC, rankName, capacity, analyze, simulate, create, act, timeout, view, startBattle};
+  return {ITEMS, MAX_ITEMS, HAND_BONUS, EVENTS, ODDS, EVENT_SEC, STAGE_TURNS, SUITS, AUGMENTS, SPECIALS, baseStats, START_HP, PREP_SEC, rankName, capacity, analyze, simulate, create, act, timeout, view, startBattle};
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

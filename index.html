@@ -93,6 +93,23 @@
   .pop.heal{color:#6dff9c}.pop.fx{color:#ffe49a;font-size:15px}
   @keyframes rise{to{transform:translateY(-22px);opacity:.2}}
   .shot{position:fixed;z-index:4;width:12px;height:12px;margin:-6px;border-radius:50%;background:#fff;box-shadow:0 0 10px 5px var(--gold);pointer-events:none}
+  #mid{flex-direction:column;gap:4px;min-height:0}
+  #tableRow{display:flex;gap:6px;justify-content:center;align-items:center}
+  .tslot{width:40px;height:54px;border:1px dashed #ffffff40;border-radius:7px;position:relative;flex:none}
+  .tslot .corner{font-size:12px;top:2px;left:4px}.tslot .corner span+span{font-size:10px}
+  .tslot .pip{inset:0 0 0 8px;font-size:20px}.tslot .stats{display:none}
+  .tslot.can{border:2px solid var(--gold)}
+  #midText{white-space:pre-line}
+  .lock{position:absolute;top:1px;right:2px;font-size:12px;z-index:2}
+  .sp-item.card{background:linear-gradient(160deg,#c46b1c,#4a1d05)}
+  .tag.item{background:linear-gradient(#ffe49a,#d9a63a);color:#2b1d00;font-weight:800;box-shadow:0 2px 0 #7a5614}
+  .tag.item.on{outline:2px solid #fff}
+  .tag.item.off{filter:grayscale(.9);opacity:.5}
+  .suits{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .suits button{font-size:30px;padding:10px 0;background:#fffaf0;color:#1b1722}
+  .suits button.red{color:#c9223d}
+  .slot{height:clamp(48px,8.2dvh,76px)}
+  #offer{height:clamp(76px,12.5dvh,108px)}
   @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
 </style>
 </head>
@@ -120,7 +137,7 @@
   <div class="bar"><div class="player foe" id="foeInfo"></div><button class="sub helpBtn">?</button><button class="sub leave">나가기</button></div>
   <div class="tags" id="foeTags"></div>
   <div class="grid" id="foeBoard"></div>
-  <div id="mid"></div>
+  <div id="mid"><div id="tableRow"></div><div id="midText"></div></div>
   <div class="grid" id="myBoard"></div>
   <div class="tags" id="myTags"></div>
   <div class="bar"><div class="player" id="myInfo"></div><span id="timer"></span></div>
@@ -133,30 +150,32 @@
 <div id="help" class="overlay hidden"><div class="box">
   <div id="helpText">
     <h3>게임 방법</h3>
-    <p>① 뽑은 카드 중 <b>1장</b>을 누르고, 내 전장의 칸을 눌러 놓아요. 가득 차면 기존 카드 칸을 눌러 교체해요.<br>
-    ② 전장의 카드를 누른 뒤 다른 칸을 누르면 위치가 바뀌어요.<br>
-    ③ 둘 다 <b>준비 완료</b>하면 자동으로 싸워요. 앞줄(가운데 선에 가까운 줄)이 먼저 맞고, 같은 세로줄의 적을 먼저 공격해요.</p>
-    <p><b>전장:</b> 1~2라운드 3장, 3~4라운드 4장, 5라운드부터 5장</p>
-    <p><b>무늬 (2장 / 4장)</b><br>♠ 공격력 +2 / +5<br>♥ 아군 전체가 턴마다 2 / 5 회복<br>♦ 전투 후 토큰 +1 / 추가로 선택지 +1<br>♣ 적 공격력 -1 / -3</p>
-    <p><b>족보</b><br>페어: 해당 카드 능력치 +40%<br>트리플 이상: 해당 카드가 2번 공격<br>스트레이트(5장): 공격마다 다른 적에게 절반 피해<br>플러시(같은 무늬 5장): 그 무늬 효과가 4장 효과의 2배(♠♥♣), 전체 능력치 +20%</p>
+    <p><b>진행:</b> 각자 카드 2장으로 시작해요. 턴마다 가운데에 <b>딜러 카드</b>가 1장씩 깔리고(스테이지마다 5장), 스테이지가 끝나면 딜러 카드가 치워져요. 전투에는 내가 배치한 카드만 나가요. 딜러 카드는 <b>내 카드와 함께 족보·무늬 시너지</b>를 만들어요. 딜러 카드끼리만 맞은 묶음은 족보로 치지 않아요.</p>
+    <p><b>한 턴:</b> ① 이벤트(2턴부터) → ② 카드 뽑기와 배치, 아이템 사용 → ③ 준비 완료 → 자동 전투</p>
+    <p><b>뽑기:</b> 3장 중 1장을 누르고 놓을 칸을 눌러요. 전장이 가득 차면 바꿀 카드를 눌러요. 전장은 3장으로 시작해 3턴째 4장, 5턴째 5장까지 늘어요. 카드가 강해지는 속도는 스테이지가 올라갈수록 빨라져요.</p>
+    <p><b>아이템 카드:</b> 뽑아서 가져가면 소지품(최대 2개)이 돼요. 내 무늬 줄 오른쪽의 노란 버튼을 누르고 대상을 골라 쓰세요. 상대의 금고(🔒) 카드는 건드릴 수 없어요.</p>
+    <p><b>무늬 (3장 / 5장)</b><br>♠ 공격력 +2 / +5<br>♥ 아군 전체가 턴마다 2 / 5 회복<br>♦ 전투 후 토큰 +1 / 선택지 +1<br>♣ 적 공격력 -1 / -3</p>
+    <p><b>족보 (팀 전체 능력치 보너스)</b><br>원 페어 +4% · 투 페어 +8% · 트리플 +12%<br>스트레이트 +22% · 플러시(6장) +26% · 풀 하우스 +32%<br>포카드 +42% · 스트레이트 플러시 +60%<br>같은 숫자 카드: 2장 +20%, 3장 +35%, 4장 +60%+두 번 공격<br>스트레이트: 공격할 때 다른 적에게 절반 피해<br>플러시: 그 무늬 효과가 2배<br>조커는 숫자 묶음에는 합류하지 않지만, 스트레이트와 플러시의 빈칸을 채워요.</p>
     <p><b>특성</b><br>A: 먼저 행동<br>K: 같은 무늬 아군(자신 포함) 공격력 +2<br>Q: 행동 후 가장 다친 아군 5 회복<br>J: 상대의 A, K, Q 특성 하나를 복사 (A 우선)</p>
-    <p><b>승패:</b> 진 쪽은 3 + (남은 적 카드 × 2)만큼 체력을 잃고 토큰 1개를 받아요. 긴 전투는 6번째 턴부터 모두가 피해를 입어요.<br>2, 5, 8라운드에는 증강을 골라요. 무승부는 둘 다 피해 3을 받아요.</p>
+    <p><b>승패:</b> 진 쪽은 (2 + 스테이지 + 이긴 쪽 남은 카드 수)만큼 체력을 잃고 토큰 1개를 받아요. 긴 전투는 6번째 턴부터 모두가 피해를 입어요. 무승부는 둘 다 피해 3을 받아요. 스테이지가 시작될 때마다 증강을 골라요.</p>
+    <h3>이벤트</h3><div id="evList"></div>
+    <h3>아이템</h3><div id="itemList"></div>
     <h3>특수 카드</h3><div id="spList"></div>
     <h3>증강</h3><div id="augList"></div>
   </div>
   <button id="helpClose">닫기</button>
 </div></div>
 
-<script src="engine.js?v=2"></script>
+<script src="engine.js?v=3"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
-const PREFIX = 'augpoker2-'; // 버전이 다른 화면끼리는 접속되지 않게 함
+const PREFIX = 'augpoker3-'; // 버전이 다른 화면끼리는 접속되지 않게 함
 let peer = null, conn = null, isHost = false;
 let game = null, deadline = 0, timedRound = 0, rematch = [false, false]; // 방장 전용
 let V = null, localDeadline = 0, selOffer = null, selSlot = null, info = '';
-let dealt = '', anim = null, animatedRound = 0, lastRecv = 0;
+let evSel = {}, itemSel = null, dealt = '', anim = null, animatedRound = 0, lastRecv = 0;
 
 function screen(name) {
   for (const id of ['menu', 'lobby', 'game']) $(id).classList.toggle('hidden', id !== name);
@@ -220,16 +239,18 @@ function send(d) { if (conn && conn.open) conn.send(d); }
 function onData(d) {
   lastRecv = Date.now();
   if (isHost) {
-    if (d.t === 'act') hostAct(1, d.a);
+    if (d.t === 'act') { if (!hostAct(1, d.a)) send({t:'nack'}); }
     else if (d.t === 'rematch') hostRematch(1);
   } else if (d.t === 'view') apply(d.v, d.left, d.rematch);
+  else if (d.t === 'nack') { info = '그 선택은 지금 할 수 없어요'; render(); }
 }
 
 /* ---------- 방장: 게임 진행 ---------- */
 function newGame() { game = Engine.create(); rematch = [false, false]; timedRound = 0; broadcast(); }
 function broadcast() {
-  if (game.phase === 'prep' && timedRound !== game.round) {
-    timedRound = game.round; deadline = Date.now() + Engine.PREP_SEC * 1000;
+  const key = game.round + game.phase;
+  if ((game.phase === 'prep' || game.phase === 'event') && timedRound !== key) {
+    timedRound = key; deadline = Date.now() + (game.phase === 'event' ? Engine.EVENT_SEC : Engine.PREP_SEC) * 1000;
   }
   const left = Math.max(0, deadline - Date.now());
   // 복사본을 보내서 화면 코드가 원본 상태를 건드리지 않게 함
@@ -237,7 +258,11 @@ function broadcast() {
   send({t:'view', v:copy(1), left, rematch:[rematch[1], rematch[0]]});
   apply(copy(0), left, rematch.slice());
 }
-function hostAct(i, a) { if (game && Engine.act(game, i, a)) broadcast(); }
+function hostAct(i, a) {
+  const ok = !!game && Engine.act(game, i, a);
+  if (ok) broadcast();
+  return ok;
+}
 function hostRematch(i) {
   if (!game || game.winner === null) return;
   rematch[i] = true;
@@ -246,12 +271,12 @@ function hostRematch(i) {
 function act(a) {
   if (!V) return;
   a.round = V.round;
-  if (isHost) hostAct(0, a); else send({t:'act', a});
+  if (isHost) { if (!hostAct(0, a)) { info = '그 선택은 지금 할 수 없어요'; render(); } } else send({t:'act', a});
 }
 
 setInterval(() => {
-  if (game && game.phase === 'prep' && Date.now() >= deadline) { Engine.timeout(game); broadcast(); }
-  if (V && V.phase === 'prep') $('timer').textContent = '⏱ ' + Math.ceil(Math.max(0, localDeadline - Date.now()) / 1000) + '초';
+  if (game && (game.phase === 'prep' || game.phase === 'event') && Date.now() >= deadline) { Engine.timeout(game); broadcast(); }
+  if (V && (V.phase === 'prep' || V.phase === 'event')) $('timer').textContent = '⏱ ' + Math.ceil(Math.max(0, localDeadline - Date.now()) / 1000) + '초';
 }, 250);
 setInterval(() => {
   if (!conn || !conn.open) return;
@@ -264,16 +289,17 @@ function apply(v, left, votes) {
   const prev = V;
   V = v; V.votes = votes;
   localDeadline = Date.now() + left;
-  if (!prev || prev.round !== v.round || v.round === 1 && prev.winner) { selOffer = selSlot = null; info = ''; }
+  if (!prev || prev.round !== v.round || prev.phase !== v.phase || v.round === 1 && prev.winner) { selOffer = selSlot = null; info = ''; evSel = {}; itemSel = null; }
   if (v.phase === 'prep') { stopAnim(); animatedRound = 0; }
   screen('game');
   if (v.phase === 'battle' && animatedRound !== v.round) { animatedRound = v.round; startAnim(); }
   render();
 }
 
-const label = c => c.k ? Engine.SPECIALS[c.k].icon + Engine.SPECIALS[c.k].name : Engine.rankName(c.r) + Engine.SUITS[c.s];
+const label = c => c.item ? Engine.ITEMS[c.item].icon + Engine.ITEMS[c.item].name : c.k ? Engine.SPECIALS[c.k].icon + Engine.SPECIALS[c.k].name : Engine.rankName(c.r) + Engine.SUITS[c.s];
 function cardInfo(c) {
   const traits = {14:'A: 먼저 행동', 13:'K: 같은 무늬 아군 공격력 +2', 12:'Q: 행동 후 아군 회복', 11:'J: 상대의 A·K·Q 특성 복사'};
+  if (c.item) return label(c) + '\n' + Engine.ITEMS[c.item].desc;
   const base = Engine.baseStats(c);
   return label(c) + '  기본 체력 ' + base.hp + ' · 공격 ' + base.atk
     + (c.k ? '\n' + Engine.SPECIALS[c.k].desc : traits[c.r] ? '\n' + traits[c.r] : '');
@@ -286,6 +312,11 @@ function el(tag, cls, text) {
 }
 // unit이 있으면 전투 중인 능력치를 표시
 function cardEl(c, unit) {
+  if (c.item) {
+    const it = el('div', 'card sp sp-item');
+    it.append(el('div', 'cname', Engine.ITEMS[c.item].name), el('div', 'pip', Engine.ITEMS[c.item].icon));
+    return it;
+  }
   const e = el('div', 'card' + (c.k ? ' sp sp-' + c.k : c.s === 1 || c.s === 2 ? ' red' : ''));
   if (c.k) e.append(el('div', 'cname', Engine.SPECIALS[c.k].name), el('div', 'pip', Engine.SPECIALS[c.k].icon));
   else {
@@ -311,7 +342,7 @@ function playerBar(node, name, hp, tokens, extra) {
 }
 function renderTags(node, board, augments) {
   node.textContent = '';
-  const a = Engine.analyze(board, augments);
+  const a = Engine.analyze(board, augments, V.table);
   a.counts.forEach((n, s) => { if (n) node.append(el('span', 'tag' + (a.tiers[s] ? ' on' : ''), Engine.SUITS[s] + n)); });
   a.names.forEach(n => node.append(el('span', 'tag on', n)));
   augments.forEach(id => {
@@ -323,19 +354,95 @@ function renderTags(node, board, augments) {
 // 상대 전장은 위아래를 뒤집어 앞줄끼리 마주 보게 함
 const FOE_ORDER = [3, 4, 5, 0, 1, 2], MY_ORDER = [0, 1, 2, 3, 4, 5];
 
+const ITEM_NEED = {trade:['mine', 'theirs'], curse:['theirs'], polish:['mine'], paint:['card']};
+function need(kind) { // 지금 필요한 대상
+  if (V.phase === 'event') return Engine.EVENTS[V.event].need;
+  if (itemSel) return ITEM_NEED[V.me.items[itemSel.index].item];
+  return [];
+}
 function renderBoard(node, board, mine) {
   node.textContent = '';
-  const count = board.filter(Boolean).length;
+  const count = board.filter(Boolean).length, locked = (mine ? V.me : V.foe).locked || [];
+  const want = need(), acting = V.phase === 'event' || itemSel;
   for (const i of mine ? MY_ORDER : FOE_ORDER) {
     const s = el('div', 'slot', i < 3 ? '앞줄' : '뒷줄'), c = board[i];
-    if (c) { s.textContent = ''; const k = cardEl(c); if (mine && selSlot === i) k.classList.add('sel'); s.append(k); }
-    if (mine && selOffer !== null && (c || count < V.capacity)) s.classList.add('can');
-    s.onclick = () => mine ? tapMine(i) : (c && (info = '상대 ' + cardInfo(c), render()));
+    if (c) {
+      s.textContent = '';
+      const k = cardEl(c);
+      const picked = mine ? (evSel.mine === i || (itemSel && itemSel.mine === i)) : (evSel.theirs === i || (itemSel && itemSel.theirs === i));
+      if ((mine && selSlot === i) || picked) k.classList.add('sel');
+      if (locked.includes(c.n)) k.append(el('span', 'lock', '🔒'));
+      s.append(k);
+    }
+    if (mine && !acting && selOffer !== null && (c || count < V.capacity)) s.classList.add('can');
+    if (c && acting && (want.includes(mine ? 'mine' : 'theirs') || want.includes('card'))) s.classList.add('can');
+    s.onclick = () => mine ? tapMine(i) : tapFoe(i);
     node.append(s);
   }
 }
+function renderTable() {
+  const row = $('tableRow'); row.textContent = '';
+  const burn = V.phase === 'event' && need().includes('table') && !V.me.ready;
+  for (let i = 0; i < Engine.STAGE_TURNS; i++) {
+    const t = el('div', 'tslot'), c = V.table[i];
+    if (c) {
+      const k = cardEl(c);
+      if (evSel.table === i) k.classList.add('sel');
+      t.append(k);
+      if (burn) t.classList.add('can');
+      t.onclick = () => {
+        if (burn) evSel.table = i; else info = '딜러 카드 ' + cardInfo(c).split('\n')[0] + '\n내 카드와 함께 족보를 만들어요';
+        render();
+      };
+    }
+    row.append(t);
+  }
+}
+function pickTarget(side, slot) { // 이벤트·아이템의 대상 카드 선택
+  if (V.phase !== 'event' && !itemSel) return false; // 선택 중이 아니면 일반 입력으로 넘김
+  const board = side === 'mine' ? V.me.board : V.foe.board, c = board[slot];
+  const locked = (side === 'mine' ? V.me : V.foe).locked;
+  if (!c) { info = '빈 칸이에요'; render(); return true; }
+  if (side === 'theirs' && locked.includes(c.n)) { info = '🔒 금고로 보호 중인 카드예요'; render(); return true; }
+  if (V.phase === 'event') {
+    if (!need().includes(side)) return false;
+    evSel[side] = slot; info = ''; render(); return true;
+  }
+  if (!itemSel) return false;
+  const kind = V.me.items[itemSel.index].item;
+  const plain = !c.k;
+  if (kind === 'trade') {
+    if (side === 'mine') itemSel.mine = slot; else itemSel.theirs = slot;
+    if (itemSel.mine !== undefined && itemSel.theirs !== undefined) return useItem({mine:itemSel.mine, theirs:itemSel.theirs});
+  } else if (kind === 'curse') {
+    if (side !== 'theirs') info = '상대 카드를 골라 주세요';
+    else if (!plain) info = '숫자가 있는 일반 카드만 고를 수 있어요';
+    else return useItem({theirs:slot});
+  } else if (kind === 'polish') {
+    if (side !== 'mine') info = '내 카드를 골라 주세요';
+    else if (!plain) info = '숫자가 있는 일반 카드만 고를 수 있어요';
+    else return useItem({mine:slot});
+  } else if (kind === 'paint') {
+    if (!plain) info = '문양이 있는 일반 카드만 고를 수 있어요'; else itemSel.pick = {side, slot};
+  }
+  render(); return true;
+}
+function useItem(params) {
+  const index = itemSel.index;
+  itemSel = null; info = '';
+  act({type:'item', index, ...params});
+  return true;
+}
+function tapFoe(i) {
+  if (V.me.ready || V.phase === 'battle') return;
+  if (pickTarget('theirs', i)) return;
+  const c = V.foe.board[i];
+  info = c ? '상대(지난 전투) ' + cardInfo(c) : ''; render();
+}
 function tapMine(i) {
-  if (V.phase !== 'prep' || V.me.ready) return;
+  if (V.me.ready) return;
+  if (pickTarget('mine', i)) return;
+  if (V.phase !== 'prep') return;
   const c = V.me.board[i];
   if (selOffer !== null) {
     if (!c && V.me.board.filter(Boolean).length >= V.capacity) { info = '전장이 가득 찼어요. 바꿀 카드를 누르세요.'; render(); return; }
@@ -346,50 +453,83 @@ function tapMine(i) {
     if (from !== i) act({type:'move', from, to:i}); else render();
   } else if (c) { selSlot = i; info = cardInfo(c) + '\n옮길 칸을 누르세요.'; render(); }
 }
+const needText = {mine:'내 카드를 고르세요', theirs:'상대 카드를 고르세요', table:'딜러 카드를 고르세요', index:'아래 두 장 중 하나를 고르세요'};
 
 function render() {
   if (!V) return;
+  renderTable();
   if (V.phase === 'battle') { renderBattle(); return; }
-  const me = V.me, foe = V.foe;
-  playerBar($('foeInfo'), '상대', foe.hp, foe.tokens, foe.ready ? ' ✅' : '');
+  const me = V.me, foe = V.foe, ev = V.phase === 'event' ? Engine.EVENTS[V.event] : null;
+  playerBar($('foeInfo'), '상대', foe.hp, foe.tokens, (foe.itemCount ? ' · 🎒' + foe.itemCount : '') + (foe.ready ? ' ✅' : ''));
   playerBar($('myInfo'), '나', me.hp, me.tokens, ' · 배치 ' + me.board.filter(Boolean).length + '/' + V.capacity);
   renderTags($('foeTags'), foe.board, foe.augments);
   renderTags($('myTags'), me.board, me.augments);
+  // 소지품: 노란 버튼을 눌러 사용
+  me.items.map((c, i) => [c, i]).reverse().forEach(([c, i]) => {
+    const b = el('span', 'tag item' + (itemSel && itemSel.index === i ? ' on' : '') + (V.phase !== 'prep' || me.ready ? ' off' : ''), Engine.ITEMS[c.item].icon + ' ' + Engine.ITEMS[c.item].name);
+    b.onclick = () => {
+      if (V.phase !== 'prep' || me.ready) { info = '아이템은 카드를 뽑고 배치하는 단계에서 쓸 수 있어요'; render(); return; }
+      selOffer = selSlot = null;
+      itemSel = itemSel && itemSel.index === i ? null : {index:i};
+      info = itemSel ? Engine.ITEMS[c.item].desc + '\n' + ({trade:'내 카드와 상대 카드를 차례로 고르세요', curse:'상대 카드를 고르세요', polish:'내 카드를 고르세요', paint:'바꿀 카드를 고르세요'}[c.item]) : '';
+      render();
+    };
+    $('myTags').prepend(b);
+  });
   renderBoard($('foeBoard'), foe.board, false);
   renderBoard($('myBoard'), me.board, true);
-  $('mid').textContent = info || (V.round + '라운드 · 남은 덱 ' + V.deck + '장\n' +
-    (me.ready ? '상대를 기다리는 중...' : me.offer.length ? '아래에서 1장을 고르세요. (위는 지난 전투의 상대 배치)' : '배치를 확인하고 준비하세요.'));
+
+  const missing = ev ? ev.need.find(n => evSel[n] === undefined) : null;
+  const notes = V.notes.map(n => (n.mine ? '나' : '상대') + ': ' + n.text).join('\n');
+  $('midText').textContent = info || (ev
+    ? ev.icon + ' 이벤트 — ' + ev.name + '\n' + ev.desc + '\n' + (me.ready ? '상대를 기다리는 중...' : missing ? needText[missing] : '사용하거나 넘길 수 있어요')
+    : '스테이지 ' + V.stage + ' · 턴 ' + V.turn + '/' + Engine.STAGE_TURNS + ' · 남은 덱 ' + V.deck + '장\n' + (notes ? notes + '\n' : '') +
+      (me.ready ? '상대를 기다리는 중...' : me.offer.length ? '아래에서 ' + (me.picks > 1 ? me.picks + '장까지 ' : '1장을 ') + '고르세요' : '배치를 확인하고 준비하세요'));
 
   const offer = $('offer'); offer.textContent = '';
+  const cards = ev ? me.peek : me.offer;
   // 새로 뽑았을 때만 카드 돌리는 연출
-  const key = V.round + JSON.stringify(me.offer), fresh = key !== dealt;
+  const key = V.round + V.phase + JSON.stringify(cards), fresh = key !== dealt;
   dealt = key;
-  me.offer.forEach((c, i) => {
+  cards.forEach((c, i) => {
     const wrap = el('div', fresh ? 'deal' : ''), k = cardEl(c);
     wrap.style.animationDelay = i * 0.08 + 's';
-    if (selOffer === i) k.classList.add('sel');
+    if (ev ? evSel.index === i : selOffer === i) k.classList.add('sel');
     k.onclick = () => {
+      if (ev) { if (me.ready || !ev.need.includes('index')) return; evSel.index = i; render(); return; }
+      if (c.item) {
+        if (me.items.length >= Engine.MAX_ITEMS) { info = '소지품이 가득 찼어요 (최대 ' + Engine.MAX_ITEMS + '개)'; render(); return; }
+        selOffer = null; info = ''; act({type:'take', index:i}); return;
+      }
+      itemSel = null;
       selOffer = selOffer === i ? null : i; selSlot = null;
       info = selOffer === null ? '' : cardInfo(c) + '\n놓을 칸을 누르세요.'; render();
     };
     wrap.append(k); offer.append(wrap);
   });
-  if (!me.offer.length) offer.append(el('div', 'slot', me.augChoices.length ? '' : '이번 라운드 선택 완료'));
+  if (!cards.length) offer.append(el('div', 'slot', me.augChoices.length ? '' : ev ? '이번 이벤트는 카드를 고르지 않아요' : '이번 라운드 선택 완료'));
 
   const actions = $('actions'); actions.textContent = '';
   const button = (text, cls, disabled, fn) => { const b = el('button', cls, text); b.disabled = disabled; b.onclick = fn; actions.append(b); };
-  button(me.free ? '다시 뽑기 (무료)' : '다시 뽑기 🎟1', 'sub', !me.offer.length || (!me.free && me.tokens < 1),
-    () => { selOffer = null; info = ''; act({type:'reroll'}); });
-  button('안 가져가기', 'sub', !me.offer.length, () => { selOffer = null; info = ''; act({type:'skip'}); });
-  button(me.ready ? '대기 중' : '준비 완료', '', me.ready || !!me.offer.length || !!me.augChoices.length,
-    () => { selSlot = null; info = ''; act({type:'ready'}); });
+  if (ev) {
+    const blocked = me.ready || !!me.augChoices.length;
+    button(me.ready ? '대기 중' : ev.icon + ' 사용하기', '', blocked || !!missing, () => act({type:'event', ...evSel}));
+    button('넘기기', 'sub', blocked, () => act({type:'event', pass:true}));
+  } else {
+    button(me.free ? '다시 뽑기 (무료)' : '다시 뽑기 🎟1', 'sub', !me.offer.length || (!me.free && me.tokens < 1),
+      () => { selOffer = null; info = ''; act({type:'reroll'}); });
+    button('안 가져가기', 'sub', !me.offer.length, () => { selOffer = null; info = ''; act({type:'skip'}); });
+    button(me.ready ? '대기 중' : '준비 완료', '', me.ready || !!me.offer.length || !!me.augChoices.length,
+      () => { selSlot = null; itemSel = null; info = ''; act({type:'ready'}); });
+  }
 
   $('discards').textContent = '최근 버린 카드  ' + (V.discards.slice().reverse().map(d => (d.mine ? '나 ' : '상대 ') + label(d)).join(' · ') || '없음');
 
   const box = $('box'); box.textContent = '';
-  $('overlay').classList.toggle('hidden', !me.augChoices.length);
+  const paint = itemSel && itemSel.pick;
+  $('overlay').classList.toggle('hidden', !me.augChoices.length && !paint);
   if (me.augChoices.length) {
-    box.append(el('h2', '', '증강 선택'), el('p', '', V.round + '라운드 · 하나를 고르세요'));
+    box.append(el('h2', '', '증강 선택'), el('p', '', '스테이지 ' + V.stage + ' · 하나를 고르세요'));
     me.augChoices.forEach((id, n) => {
       const a = Engine.AUGMENTS[id], b = el('button', 'augment'), text = el('div');
       text.append(el('span', '', a.name), el('small', '', a.desc));
@@ -399,6 +539,16 @@ function render() {
       box.append(b);
     });
     box.append(el('p', '', '내 카드: ' + (me.board.filter(Boolean).map(label).join(' ') || '없음')));
+  } else if (paint) {
+    box.append(el('h2', '', '🎨 문양 선택'), el('p', '', '어떤 문양으로 바꿀까요?'));
+    const grid = el('div', 'suits');
+    Engine.SUITS.forEach((suit, n) => {
+      const b = el('button', n === 1 || n === 2 ? 'red' : '', suit + '\uFE0E');
+      b.onclick = () => { const p = itemSel.pick; useItem({[p.side]:p.slot, suit:n}); };
+      grid.append(b);
+    });
+    const cancel = el('button', 'sub', '취소'); cancel.onclick = () => { itemSel = null; info = ''; render(); };
+    box.append(grid, cancel);
   }
 }
 
@@ -474,7 +624,7 @@ function playEvent(e) {
   const pop = el('span', 'pop' + (e.type === 'heal' ? ' heal' : words[e.type] ? ' fx' : ''),
     words[e.type] || (e.type === 'heal' ? '+' : (icon[e.type] || '') + '-') + e.amount);
   s.append(pop); setTimeout(() => pop.remove(), 600);
-  if (e.type === 'storm') $('mid').textContent = '⚡ 연장전! 모두가 피해를 입어요';
+  if (e.type === 'storm') $('midText').textContent = '⚡ 연장전! 모두가 피해를 입어요';
 }
 function skipAnim() {
   clearTimeout(anim.timer);
@@ -493,7 +643,7 @@ function renderBattle() {
   renderTags($('myTags'), V.me.board, V.me.augments);
   $('offer').textContent = ''; $('discards').textContent = '';
   const hands = i => b.hands[i].join(', ') || '족보 없음';
-  $('mid').textContent = !done
+  $('midText').textContent = !done
     ? '⚔️ ' + V.round + '라운드 전투\n나: ' + hands(V.side) + ' / 상대: ' + hands(1 - V.side)
     : V.winner ? (V.winner === 'me' ? '🏆 최종 승리!' : V.winner === 'draw' ? '🤝 최종 무승부!' : '💀 최종 패배...')
     : b.winner < 0 ? '무승부! 둘 다 피해 3'
@@ -509,7 +659,7 @@ function renderBattle() {
 [{r:14, s:0}, {r:13, s:1}, {r:0, s:-1, k:'joker'}, {r:12, s:2}].forEach(c => {
   const wrap = el('div'); wrap.append(cardEl(c)); $('fan').append(wrap);
 });
-for (const [list, node] of [[Engine.SPECIALS, 'spList'], [Engine.AUGMENTS, 'augList']])
+for (const [list, node] of [[Engine.SPECIALS, 'spList'], [Engine.AUGMENTS, 'augList'], [Engine.EVENTS, 'evList'], [Engine.ITEMS, 'itemList']])
   for (const item of Object.values(list)) $(node).append(el('p', '', item.icon + ' ' + item.name + ': ' + item.desc));
 $('create').onclick = createRoom;
 $('join').onclick = joinRoom;
